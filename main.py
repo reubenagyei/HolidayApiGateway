@@ -631,3 +631,106 @@ async def delete_booking(id: str):
         return {"message": "Booking deleted successfully"}
 
     return response.json()
+
+# HOTEL  ENDPOINTS
+
+class Hotel(BaseModel):
+    hotelID: str | None = None
+    hotelName: str
+    hotelAddress: str
+    hotelPostCode: str
+    hotelCountry: str
+    hotelCity: str
+    hotelContactNumber: str
+    hotelContactEmail: str
+    hotelRating: float = Field(ge=0.0, le=5.0)
+
+@app.post("/hotels", tags=["Hotels"])
+async def create_hotel(hotel: Hotel):
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            f"{HOLIDAY_BOOKING_SERVICE_URL}/api/hotels",
+            json=hotel.model_dump(mode="json", exclude_none=True)
+        )
+
+    if response.status_code not in [200, 201]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+
+@app.get("/hotels", tags=["Hotels"])
+async def get_hotels():
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{HOLIDAY_BOOKING_SERVICE_URL}/api/hotels"
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return []
+
+    return response.json()
+
+
+@app.get("/hotels/{id}", tags=["Hotels"])
+async def get_hotel(id: str):
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{HOLIDAY_BOOKING_SERVICE_URL}/api/hotels/{id}"
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+
+@app.put("/hotels/{id}", tags=["Hotels"])
+async def update_hotel(id: str, hotel: Hotel):
+    async with httpx.AsyncClient() as client:
+        response = await client.put(
+            f"{HOLIDAY_BOOKING_SERVICE_URL}/api/hotels/{id}",
+            json=hotel.model_dump(mode="json", exclude_none=True)
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return {"message": "Hotel updated successfully"}
+
+    return response.json()
+
+
+@app.delete("/hotels/{id}", tags=["Hotels"])
+async def delete_hotel(id: str):
+    async with httpx.AsyncClient() as client:
+        response = await client.delete(
+            f"{HOLIDAY_BOOKING_SERVICE_URL}/api/hotels/{id}"
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return {"message": "Hotel deleted successfully"}
+
+    return response.json()
