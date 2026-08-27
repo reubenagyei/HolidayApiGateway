@@ -17,6 +17,7 @@ ORDER_SERVICE_URL = "https://localhost:7140"
 USER_SERVICE_URL = "http://localhost:8081"
 GROUP_SERVICE_URL = "http://localhost:8083"
 HOLIDAY_BOOKING_SERVICE_URL = "http://localhost:8082"
+TRANSPORT_SERVICE_URL = "http://localhost:8080"
 
 
 @app.get("/")
@@ -1053,5 +1054,418 @@ async def search_hotels(search: Search):
             status_code=response.status_code,
             detail=response.text
         )
+
+    return response.json()
+
+# TRANSPORT  ENDPOINTS
+# FLIGHTS ENDPOINTS
+
+class Flight(BaseModel):
+    id: str | None = None
+    flightNumber: str
+    airline: str
+    departure: str
+    destination: str
+    departureDate: str
+    departureTime: str
+    arrivalDate: str
+    arrivalTime: str
+    price: float
+    availableSeats: int
+
+
+class TransportBooking(BaseModel):
+    id: str | None = None
+    holidayBookingId: str
+    userId: str
+    flightId: str
+    numberOfPassengers: int
+    seatType: str
+    groundTransportId: str | None = None
+    totalPrice: float | None = None
+    status: str | None = None
+
+
+class GroundTransport(BaseModel):
+    id: str | None = None
+    vehicleType: str
+    provider: str
+    location: str
+    destination: str
+    price: float
+    passengerLimit: int
+    availableVehicles: int
+
+@app.get("/transport/flights", tags=["Transport - Flights"])
+async def get_transport_flights():
+
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{TRANSPORT_SERVICE_URL}/api/transport/flights"
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return []
+
+    return response.json()
+
+@app.get("/transport/flights/search", tags=["Transport - Flights"])
+async def search_transport_flights(
+    departure: str,
+    destination: str,
+    departureDate: str
+):
+
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{TRANSPORT_SERVICE_URL}/api/transport/flights/search",
+            params={
+                "departure": departure,
+                "destination": destination,
+                "departureDate": departureDate
+            }
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return []
+
+    return response.json()
+
+@app.get("/transport/flights/{id}", tags=["Transport - Flights"])
+async def get_transport_flight(id: str):
+
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{TRANSPORT_SERVICE_URL}/api/transport/flights/{id}"
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+@app.post("/transport/flights", tags=["Transport - Flights"])
+async def create_transport_flight(flight: Flight):
+
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            f"{TRANSPORT_SERVICE_URL}/api/transport/flights",
+            json=flight.model_dump(
+                mode="json",
+                exclude_none=True
+            )
+        )
+
+    if response.status_code not in [200, 201]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+@app.put("/transport/flights/{id}", tags=["Transport - Flights"])
+async def update_transport_flight(
+    id: str,
+    flight: Flight
+):
+
+    async with httpx.AsyncClient() as client:
+        response = await client.put(
+            f"{TRANSPORT_SERVICE_URL}/api/transport/flights/{id}",
+            json=flight.model_dump(
+                mode="json",
+                exclude_none=True
+            )
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return {"message": "Flight updated successfully"}
+
+    return response.json()
+
+@app.delete("/transport/flights/{id}", tags=["Transport - Flights"])
+async def delete_transport_flight(id: str):
+
+    async with httpx.AsyncClient() as client:
+        response = await client.delete(
+            f"{TRANSPORT_SERVICE_URL}/api/transport/flights/{id}"
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return {"message": "Flight deleted successfully"}
+
+    return response.json()
+
+# TRANSPORT BOOKINGS ENDPOINTS
+
+@app.post("/transport/bookings", tags=["Transport - Bookings"])
+async def create_transport_booking(
+    booking: TransportBooking
+):
+
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            f"{TRANSPORT_SERVICE_URL}/api/transport/bookings",
+            json=booking.model_dump(
+                mode="json",
+                exclude_none=True
+            )
+        )
+
+    if response.status_code not in [200, 201]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+@app.get("/transport/bookings", tags=["Transport - Bookings"])
+async def get_transport_bookings():
+
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{TRANSPORT_SERVICE_URL}/api/transport/bookings"
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return []
+
+    return response.json()
+
+@app.get("/transport/bookings/{id}", tags=["Transport - Bookings"])
+async def get_transport_booking(id: str):
+
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{TRANSPORT_SERVICE_URL}/api/transport/bookings/{id}"
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+@app.put("/transport/bookings/{id}", tags=["Transport - Bookings"])
+async def update_transport_booking(
+    id: str,
+    booking: TransportBooking
+):
+
+    async with httpx.AsyncClient() as client:
+        response = await client.put(
+            f"{TRANSPORT_SERVICE_URL}/api/transport/bookings/{id}",
+            json=booking.model_dump(
+                mode="json",
+                exclude_none=True
+            )
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return {"message": "Transport booking updated successfully"}
+
+    return response.json()
+
+@app.delete("/transport/bookings/{id}", tags=["Transport - Bookings"])
+async def delete_transport_booking(id: str):
+
+    async with httpx.AsyncClient() as client:
+        response = await client.delete(
+            f"{TRANSPORT_SERVICE_URL}/api/transport/bookings/{id}"
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return {"message": "Transport booking deleted successfully"}
+
+    return response.json()
+
+# GROUND TRANSPORT ENDPOINTS
+
+@app.get("/transport/ground", tags=["Transport - Ground Transport"])
+async def get_ground_transport():
+
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{TRANSPORT_SERVICE_URL}/api/transport/ground"
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return []
+
+    return response.json()
+
+@app.post("/transport/ground", tags=["Transport - Ground Transport"])
+async def create_ground_transport(
+    ground_transport: GroundTransport
+):
+
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            f"{TRANSPORT_SERVICE_URL}/api/transport/ground",
+            json=ground_transport.model_dump(
+                mode="json",
+                exclude_none=True
+            )
+        )
+
+    if response.status_code not in [200, 201]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+@app.get(
+    "/transport/ground/search",
+    tags=["Transport - Ground Transport"]
+)
+async def search_ground_transport(
+    location: str,
+    destination: str
+):
+
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{TRANSPORT_SERVICE_URL}/api/transport/ground/search",
+            params={
+                "location": location,
+                "destination": destination
+            }
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return []
+
+    return response.json()
+
+@app.get(
+    "/transport/ground/{id}",
+    tags=["Transport - Ground Transport"]
+)
+async def get_ground_transport_by_id(id: str):
+
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{TRANSPORT_SERVICE_URL}/api/transport/ground/{id}"
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+@app.put(
+    "/transport/ground/{id}",
+    tags=["Transport - Ground Transport"]
+)
+async def update_ground_transport(
+    id: str,
+    ground_transport: GroundTransport
+):
+
+    async with httpx.AsyncClient() as client:
+        response = await client.put(
+            f"{TRANSPORT_SERVICE_URL}/api/transport/ground/{id}",
+            json=ground_transport.model_dump(
+                mode="json",
+                exclude_none=True
+            )
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return {"message": "Ground transport updated successfully"}
+
+    return response.json()
+
+@app.delete(
+    "/transport/ground/{id}",
+    tags=["Transport - Ground Transport"]
+)
+async def delete_ground_transport(id: str):
+
+    async with httpx.AsyncClient() as client:
+        response = await client.delete(
+            f"{TRANSPORT_SERVICE_URL}/api/transport/ground/{id}"
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return {"message": "Ground transport deleted successfully"}
 
     return response.json()
