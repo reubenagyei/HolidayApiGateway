@@ -2,6 +2,8 @@ from fastapi import FastAPI, HTTPException
 import httpx
 from pydantic import BaseModel
 from datetime import datetime
+from datetime import date
+from uuid import UUID
 
 
 app = FastAPI(
@@ -13,6 +15,7 @@ app = FastAPI(
 PAYMENT_SERVICE_URL = "https://localhost:7070"
 ORDER_SERVICE_URL = "https://localhost:7140"
 USER_SERVICE_URL = "http://localhost:8081"
+GROUP_SERVICE_URL = "http://localhost:8083"
 
 
 @app.get("/")
@@ -204,6 +207,24 @@ async def delete_payment(id: str):
 
 # USER ACCOUNT MICROSERVICE ENDPOINTS
 
+class User(BaseModel):
+    id: UUID | None = None
+    userFName: str
+    userLName: str
+    dob: date
+    email: str
+    password: str
+    status: bool | None = None
+    role: str | None = None
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+class DeleteUserRequest(BaseModel):
+    email: str
+    password: str
+
 @app.get("/users", tags=["User Account"])
 async def get_users():
     async with httpx.AsyncClient() as client:
@@ -219,5 +240,291 @@ async def get_users():
 
     if response.status_code == 204:
         return []
+
+    return response.json()
+
+@app.post("/users/createAccount", tags=["User Account"])
+async def create_account(user: User):
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            f"{USER_SERVICE_URL}/api/users/createAccount",
+            json=user.model_dump(
+                mode="json",
+                exclude_none=True
+            )
+        )
+
+    if response.status_code not in [200, 201]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.text
+
+@app.put("/users/signIn", tags=["User Account"])
+async def sign_in(user: LoginRequest):
+    async with httpx.AsyncClient() as client:
+        response = await client.put(
+            f"{USER_SERVICE_URL}/api/users/signIn",
+            json=user.model_dump()
+        )
+
+    if response.status_code not in [200, 202, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.text
+
+@app.put("/users/logOut", tags=["User Account"])
+async def log_out(user_id: UUID):
+    async with httpx.AsyncClient() as client:
+        response = await client.put(
+            f"{USER_SERVICE_URL}/api/users/logOut",
+            json=str(user_id)
+        )
+
+    if response.status_code not in [200, 202]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.text
+
+@app.put("/users/modifyAccount", tags=["User Account"])
+async def modify_account(user: User):
+    async with httpx.AsyncClient() as client:
+        response = await client.put(
+            f"{USER_SERVICE_URL}/api/users/modifyAccount",
+            json=user.model_dump(
+                mode="json",
+                exclude_none=True
+            )
+        )
+
+    if response.status_code not in [200, 202]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.text
+
+@app.delete("/users", tags=["User Account"])
+async def delete_user(user: DeleteUserRequest):
+    async with httpx.AsyncClient() as client:
+        response = await client.request(
+            "DELETE",
+            f"{USER_SERVICE_URL}/api/users",
+            json=user.model_dump()
+        )
+
+    if response.status_code not in [200, 202, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.text
+
+# GROUP MICROSERVICE ENDPOINTS
+
+class Group(BaseModel):
+    groupID: UUID | None = None
+    groupName: str
+
+
+class GroupMember(BaseModel):
+    memberID: UUID | None = None
+    groupID: UUID
+    firstName: str
+    surname: str
+    userEmail: str
+    userDOB: date
+    passportNumber: str
+
+@app.post("/groups", tags=["Groups"])
+async def create_group(group: Group):
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            f"{GROUP_SERVICE_URL}/api/groups",
+            json=group.model_dump(mode="json", exclude_none=True)
+        )
+
+    if response.status_code not in [200, 201]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+
+@app.get("/groups", tags=["Groups"])
+async def get_groups():
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{GROUP_SERVICE_URL}/api/groups"
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return []
+
+    return response.json()
+
+
+@app.get("/groups/{id}", tags=["Groups"])
+async def get_group(id: UUID):
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{GROUP_SERVICE_URL}/api/groups/{id}"
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+
+@app.put("/groups/{id}", tags=["Groups"])
+async def update_group(id: UUID, group: Group):
+    async with httpx.AsyncClient() as client:
+        response = await client.put(
+            f"{GROUP_SERVICE_URL}/api/groups/{id}",
+            json=group.model_dump(mode="json", exclude_none=True)
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return {"message": "Group updated successfully"}
+
+    return response.json()
+
+
+@app.delete("/groups/{id}", tags=["Groups"])
+async def delete_group(id: UUID):
+    async with httpx.AsyncClient() as client:
+        response = await client.delete(
+            f"{GROUP_SERVICE_URL}/api/groups/{id}"
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return {"message": "Group deleted successfully"}
+
+    return response.json()
+
+@app.post("/group-members", tags=["Group Members"])
+async def create_group_member(group_member: GroupMember):
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            f"{GROUP_SERVICE_URL}/api/group-members",
+            json=group_member.model_dump(mode="json", exclude_none=True)
+        )
+
+    if response.status_code not in [200, 201]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+
+@app.get("/group-members/group/{groupID}", tags=["Group Members"])
+async def get_members_by_group(groupID: UUID):
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{GROUP_SERVICE_URL}/api/group-members/group/{groupID}"
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return []
+
+    return response.json()
+
+
+@app.get("/group-members/{memberID}", tags=["Group Members"])
+async def get_group_member(memberID: UUID):
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{GROUP_SERVICE_URL}/api/group-members/{memberID}"
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+
+@app.put("/group-members/{memberID}", tags=["Group Members"])
+async def update_group_member(
+    memberID: UUID,
+    group_member: GroupMember
+):
+    async with httpx.AsyncClient() as client:
+        response = await client.put(
+            f"{GROUP_SERVICE_URL}/api/group-members/{memberID}",
+            json=group_member.model_dump(mode="json", exclude_none=True)
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return {"message": "Group member updated successfully"}
+
+    return response.json()
+
+
+@app.delete("/group-members/{memberID}", tags=["Group Members"])
+async def delete_group_member(memberID: UUID):
+    async with httpx.AsyncClient() as client:
+        response = await client.delete(
+            f"{GROUP_SERVICE_URL}/api/group-members/{memberID}"
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return {"message": "Group member deleted successfully"}
 
     return response.json()
