@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException
 import httpx
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from datetime import datetime
 from datetime import date
 from uuid import UUID
@@ -16,6 +16,7 @@ PAYMENT_SERVICE_URL = "https://localhost:7070"
 ORDER_SERVICE_URL = "https://localhost:7140"
 USER_SERVICE_URL = "http://localhost:8081"
 GROUP_SERVICE_URL = "http://localhost:8083"
+HOLIDAY_BOOKING_SERVICE_URL = "http://localhost:8082"
 
 
 @app.get("/")
@@ -526,5 +527,107 @@ async def delete_group_member(memberID: UUID):
 
     if response.status_code == 204:
         return {"message": "Group member deleted successfully"}
+
+    return response.json()
+
+# HOLIDAY BOOKING MICROSERVICE ENDPOINTS
+# BOOKING
+
+class Booking(BaseModel):
+    bookingID: str | None = None
+    guestID: str
+    hotelID: str
+    roomTypeID: str
+    checkInDate: date
+    checkOutDate: date
+    numberOfGuests: int = Field(gt=0)
+
+@app.post("/bookings", tags=["Bookings"])
+async def create_booking(booking: Booking):
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            f"{HOLIDAY_BOOKING_SERVICE_URL}/api/bookings",
+            json=booking.model_dump(mode="json", exclude_none=True)
+        )
+
+    if response.status_code not in [200, 201]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+
+@app.get("/bookings", tags=["Bookings"])
+async def get_bookings():
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{HOLIDAY_BOOKING_SERVICE_URL}/api/bookings"
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return []
+
+    return response.json()
+
+
+@app.get("/bookings/{id}", tags=["Bookings"])
+async def get_booking(id: str):
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{HOLIDAY_BOOKING_SERVICE_URL}/api/bookings/{id}"
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+
+@app.put("/bookings/{id}", tags=["Bookings"])
+async def update_booking(id: str, booking: Booking):
+    async with httpx.AsyncClient() as client:
+        response = await client.put(
+            f"{HOLIDAY_BOOKING_SERVICE_URL}/api/bookings/{id}",
+            json=booking.model_dump(mode="json", exclude_none=True)
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return {"message": "Booking updated successfully"}
+
+    return response.json()
+
+
+@app.delete("/bookings/{id}", tags=["Bookings"])
+async def delete_booking(id: str):
+    async with httpx.AsyncClient() as client:
+        response = await client.delete(
+            f"{HOLIDAY_BOOKING_SERVICE_URL}/api/bookings/{id}"
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return {"message": "Booking deleted successfully"}
 
     return response.json()
