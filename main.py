@@ -933,3 +933,125 @@ async def delete_room_type(id: str):
         return {"message": "Room Type deleted successfully"}
 
     return response.json()
+
+# BED ENDPOINTS
+
+class Bed(BaseModel):
+    bedID: str | None = None
+    roomTypeID: str
+    bedType: str
+    quantity: int = Field(gt=0)
+
+@app.post("/beds", tags=["Beds"])
+async def create_bed(bed: Bed):
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            f"{HOLIDAY_BOOKING_SERVICE_URL}/api/bed",
+            json=bed.model_dump(mode="json", exclude_none=True)
+        )
+
+    if response.status_code not in [200, 201]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+
+@app.get("/beds", tags=["Beds"])
+async def get_beds():
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{HOLIDAY_BOOKING_SERVICE_URL}/api/bed"
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return []
+
+    return response.json()
+
+
+@app.get("/beds/{id}", tags=["Beds"])
+async def get_bed(id: str):
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{HOLIDAY_BOOKING_SERVICE_URL}/api/bed/{id}"
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+
+@app.put("/beds/{id}", tags=["Beds"])
+async def update_bed(id: str, bed: Bed):
+    async with httpx.AsyncClient() as client:
+        response = await client.put(
+            f"{HOLIDAY_BOOKING_SERVICE_URL}/api/bed/{id}",
+            json=bed.model_dump(mode="json", exclude_none=True)
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return {"message": "Bed updated successfully"}
+
+    return response.json()
+
+
+@app.delete("/beds/{id}", tags=["Beds"])
+async def delete_bed(id: str):
+    async with httpx.AsyncClient() as client:
+        response = await client.delete(
+            f"{HOLIDAY_BOOKING_SERVICE_URL}/api/bed/{id}"
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return {"message": "Bed deleted successfully"}
+
+    return response.json()
+
+# SEARCG ENDPOINTS
+
+class Search(BaseModel):
+    location: str
+    checkInDate: date
+    checkOutDate: date
+    numberOfPeople: int = Field(gt=0)
+
+@app.post("/search", tags=["Search"])
+async def search_hotels(search: Search):
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            f"{HOLIDAY_BOOKING_SERVICE_URL}/api/search",
+            json=search.model_dump(mode="json")
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
