@@ -345,6 +345,7 @@ async def delete_user(user: DeleteUserRequest):
 class Group(BaseModel):
     groupID: UUID | None = None
     groupName: str
+    madeBy: UUID | None = None
 
 
 class GroupMember(BaseModel):
