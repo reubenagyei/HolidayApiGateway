@@ -4,12 +4,20 @@ from pydantic import BaseModel, Field
 from datetime import datetime
 from datetime import date
 from uuid import UUID
+from fastapi.middleware.cors import CORSMiddleware
 
 
 app = FastAPI(
     title="Holiday Booking API Gateway",
     description="API Gateway for the Holiday Booking System",
     version="1.0.0"
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 PAYMENT_SERVICE_URL = "https://localhost:7070"
@@ -389,6 +397,21 @@ async def get_group(id: UUID):
     async with httpx.AsyncClient() as client:
         response = await client.get(
             f"{GROUP_SERVICE_URL}/api/groups/{id}"
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+@app.get("/groups/made-by/{userId}", tags=["Groups"])
+async def get_groups_by_made_by(userId: UUID):
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{GROUP_SERVICE_URL}/api/groups/made-by/{userId}"
         )
 
     if response.status_code != 200:
