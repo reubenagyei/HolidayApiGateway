@@ -235,6 +235,13 @@ class DeleteUserRequest(BaseModel):
     email: str
     password: str
 
+class AdminUser(BaseModel):
+    id: UUID | None = None
+    email: str
+    password: str
+    status: bool | None = None
+    role: str | None = None
+
 @app.get("/users", tags=["User Account"])
 async def get_users():
     async with httpx.AsyncClient() as client:
@@ -246,6 +253,78 @@ async def get_users():
         raise HTTPException(
             status_code=response.status_code,
             detail="Unable to retrieve users from User Account Service"
+        )
+
+    if response.status_code == 204:
+        return []
+
+    return response.json()
+
+@app.post("/users/createAdmin", tags=["User Account"])
+async def create_admin(user: AdminUser):
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            f"{USER_SERVICE_URL}/api/users/createAdmin",
+            json=user
+        )
+
+    if response.status_code not in [200, 201]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.text
+
+@app.get("/users/getById", tags=["User Account"])
+async def get_user_by_id(id: UUID):
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{USER_SERVICE_URL}/api/users/getById",
+            params={"id": str(id)}
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return None
+
+    return response.json()
+
+@app.get("/users/getByEmail", tags=["User Account"])
+async def get_user_by_email(email: str):
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{USER_SERVICE_URL}/api/users/getByEmail",
+            params={"email": email}
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    if response.status_code == 204:
+        return None
+
+    return response.json()
+
+@app.get("/users/allEmails", tags=["User Account"])
+async def get_all_emails():
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{USER_SERVICE_URL}/api/users/allEmails"
+        )
+
+    if response.status_code not in [200, 204]:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
         )
 
     if response.status_code == 204:
