@@ -265,7 +265,10 @@ async def create_admin(user: AdminUser):
     async with httpx.AsyncClient() as client:
         response = await client.post(
             f"{USER_SERVICE_URL}/api/users/createAdmin",
-            json=user
+            json=user.model_dump(
+                mode="json",
+                exclude_none=True
+            )
         )
 
     if response.status_code not in [200, 201]:
