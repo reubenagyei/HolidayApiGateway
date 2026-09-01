@@ -236,8 +236,14 @@ class DeleteUserRequest(BaseModel):
     password: str
 
 class AdminUser(BaseModel):
+    id: UUID | None = None
+    userFName: str
+    userLName: str
+    dob: date
     email: str
     password: str
+    status: bool | None = None
+    role: str | None = None
 
 @app.get("/users", tags=["User Account"])
 async def get_users():
