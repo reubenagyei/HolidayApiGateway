@@ -26,6 +26,7 @@ USER_SERVICE_URL = "http://localhost:8081"
 GROUP_SERVICE_URL = "http://localhost:8083"
 HOLIDAY_BOOKING_SERVICE_URL = "http://localhost:8082"
 TRANSPORT_SERVICE_URL = "http://localhost:8080"
+COMMUNICATION_SERVICE_URL = "http://localhost:8087"
 
 
 @app.get("/")
@@ -1288,6 +1289,32 @@ async def create_transport_flight(flight: Flight):
 
     return response.json()
 
+@app.get("/transport/flights/round-trip", tags=["Transport - Flights"]) 
+async def search_round_trip_flights(
+    departure: str,
+    destination: str,
+    departureDate: str,
+    returnDate: str
+):
+    async with httpx.AsyncClient(verify=False) as client:
+        response = await client.get(
+            f"{TRANSPORT_SERVICE_URL}/api/transport/flights/round-trip",
+            params={
+                "departure": departure,
+                "destination": destination,
+                "departureDate": departureDate,
+                "returnDate": returnDate
+            }
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
 @app.put("/transport/flights/{id}", tags=["Transport - Flights"])
 async def update_transport_flight(
     id: str,
@@ -1311,6 +1338,38 @@ async def update_transport_flight(
 
     if response.status_code == 204:
         return {"message": "Flight updated successfully"}
+
+    return response.json()
+
+
+@app.get("/transport/departure-cities", tags=["Transport - Flights"]) 
+async def get_departure_cities():
+    async with httpx.AsyncClient(verify=False) as client:
+        response = await client.get(
+            f"{TRANSPORT_SERVICE_URL}/api/transport/departure-cities"
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+
+@app.get("/transport/destination-cities", tags=["Transport - Flights"]) 
+async def get_destination_cities():
+    async with httpx.AsyncClient(verify=False) as client:
+        response = await client.get(
+            f"{TRANSPORT_SERVICE_URL}/api/transport/destination-cities"
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
 
     return response.json()
 
@@ -1576,5 +1635,132 @@ async def delete_ground_transport(id: str):
 
     if response.status_code == 204:
         return {"message": "Ground transport deleted successfully"}
+
+    return response.json()
+
+# COMMUNICATION  ENDPOINTS
+
+@app.post("/communication/email", tags=["Communication"])
+async def send_email(request: dict):
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            f"{COMMUNICATION_SERVICE_URL}/api/communication/email",
+            json=request
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+@app.post("/communication/booking-confirmation", tags=["Communication"])
+async def send_booking_confirmation(request: dict):
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            f"{COMMUNICATION_SERVICE_URL}/api/communication/booking-confirmation",
+            json=request
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+@app.post("/communication/notification", tags=["Communication"])
+async def send_notification(request: dict):
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            f"{COMMUNICATION_SERVICE_URL}/api/communication/notification",
+            json=request
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+@app.post("/communication/booking-update", tags=["Communication"])
+async def send_booking_update(request: dict):
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            f"{COMMUNICATION_SERVICE_URL}/api/communication/booking-update",
+            json=request
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+@app.post("/communication/booking-cancellation", tags=["Communication"])
+async def send_booking_cancellation(request: dict):
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            f"{COMMUNICATION_SERVICE_URL}/api/communication/booking-cancellation",
+            json=request
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+@app.get("/communication/messages", tags=["Communication"])
+async def get_all_communications():
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{COMMUNICATION_SERVICE_URL}/api/communication/messages"
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+@app.get("/communication/messages/{id}", tags=["Communication"])
+async def get_communication_by_id(id: str):
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{COMMUNICATION_SERVICE_URL}/api/communication/messages/{id}"
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
+
+    return response.json()
+
+@app.get("/communication/customer/{customerId}", tags=["Communication"])
+async def get_communications_by_customer(customerId: str):
+    async with httpx.AsyncClient() as client:
+        response = await client.get(
+            f"{COMMUNICATION_SERVICE_URL}/api/communication/customer/{customerId}"
+        )
+
+    if response.status_code != 200:
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=response.text
+        )
 
     return response.json()
