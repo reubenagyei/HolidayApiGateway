@@ -40,9 +40,9 @@ def root():
 class HolidayOrder(BaseModel):
     customerId: str
     destination: str
-    hotel: str
-    flight: str
-    transport: str
+    hotel: str | None = None
+    flight: str | None = None
+    transport: str | None = None
     totalPrice: float
     departureDate: datetime
 
@@ -87,8 +87,8 @@ async def create_order(order: HolidayOrder):
     if response.status_code not in [200, 201]:
         raise HTTPException(
             status_code=response.status_code,
-            detail="Failed to create order"
-        )
+            detail=response.text
+    )
 
     return response.json()
 
